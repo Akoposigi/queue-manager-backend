@@ -1,48 +1,50 @@
-// server.js - Minimal Queue Backend
+// server.js - Queue Manager Backend (Render Ready)
 const express = require('express');
 const cors = require('cors');
 const app = express();
-const PORT = 3000;
-// NOTE: Use your computer's actual IP here for demonstration:
-const YOUR_IP = '192.168.18.10'; 
 
-app.use(cors()); // Para payagan ang koneksyon mula sa mobile app
+const PORT = process.env.PORT || 3000;
+
+app.use(cors());
 app.use(express.json());
 
-// --- IN-MEMORY QUEUE DATA ---
 let currentServing = 10;
 let lastQueueNumber = 25;
+const AVERAGE_SERVICE_TIME_MINUTES = 3;
 
-// API Status Route (GINAGAMIT NG mobile app)
+// GET /api/status – Used by the mobile app
 app.get('/api/status', (req, res) => {
-    res.json({
-        current_serving: currentServing,
-        total_in_queue: lastQueueNumber - currentServing,
-        timestamp: new Date().toISOString()
-    });
+  const position = lastQueueNumber - currentServing;
+  const estimatedWaitTime = position > 0 ? position * AVERAGE_SERVICE_TIME_MINUTES : 0;
+
+  res.json({
+    current_serving: currentServing,
+    total_in_queue: position > 0 ? position : 0,
+    estimated_wait_minutes: estimatedWaitTime,
+    timestamp: new Date().toISOString(),
+  });
 });
 
-// API Registration Route (for simulating new tickets)
+// POST /api/register – For kiosks/users
 app.post('/api/register', (req, res) => {
-    lastQueueNumber++;
-    res.json({
-        success: true,
-        queue_number: lastQueueNumber,
-        message: 'Successfully registered to the queue.'
-    });
+  lastQueueNumber++;
+  res.json({
+    success: true,
+    queue_number: lastQueueNumber,
+    message: 'Successfully registered to the queue.',
+  });
 });
 
-// Example route to advance the queue (for manual testing)
+// POST /api/next – For admin
 app.post('/api/next', (req, res) => {
-    currentServing++;
-    res.json({
-        message: `Now serving queue number ${currentServing}`,
-        current_serving: currentServing
-    });
+  currentServing++;
+  res.json({
+    message: `Now serving queue number ${currentServing}`,
+    current_serving: currentServing,
+  });
 });
 
-
-app.listen(PORT, YOUR_IP, () => {
-    console.log(`✅ Queue Server RUNNING at http://${YOUR_IP}:${PORT}`);
-    console.log(`   (Access status at http://${YOUR_IP}:${PORT}/api/status)`);
+// ✅ Listen on 0.0.0.0 for Render
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`✅ Queue Server RUNNING at http://0.0.0.0:${PORT}`);
 });
